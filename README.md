@@ -16,3 +16,15 @@ $ npm run BUILD
 ```
 
 
+
+## Open Web Arcade build
+
+This fork is the source of the hosted copy at https://openwebarcade.com/games/re-wire. The game is unchanged. The static build is `tsc` plus `src/index.html` copied next to `dist/app.js`; every path is relative.
+
+```
+$ npm install
+$ npx tsc --types ""
+$ cp src/index.html LICENSE dist/
+```
+
+Original game by Jan Mankopf (https://github.com/jmankopf/js13k-rewire), MIT licence.
