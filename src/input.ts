@@ -10,7 +10,7 @@ type InputCallbacks = {
 
 interface InputControl {
     mousePos: Vec2;
-    isMouseDown: ()=>boolean;
+    isMouseDown: () => boolean;
 
     targets: [MouseDragEntity, InputCallbacks][];
 
@@ -29,43 +29,19 @@ const createInputControl = (canvas: Canvas): InputControl => {
     const mouseOutTargets: [MouseDragEntity, InputCallbacks][] = [];
     const mouseDownTargets: [MouseDragEntity, InputCallbacks][] = [];
 
-    const mouseMoveListener = (e: MouseEvent) => {
-        let rect = canvas.getBoundingClientRect();
-        mousePos.x = e.clientX - rect.left;
-        mousePos.y = e.clientY - rect.top;
-        e.preventDefault();
-    };
-    const mouseDownListener = (e: MouseEvent) => {
-        mouseDown = true;
-        mouseOverTargets.forEach(watch => {
-            const mouseDownCallback = watch[1].mouseDown;
-            mouseDownCallback && mouseDownCallback();
-            mouseDownTargets.push(watch);
-        });
-        e.preventDefault();
-    };
-    const mouseUpListener = (e: MouseEvent) => {
-        mouseDown = false;
-        mouseDownTargets.forEach(watch => {
-            const mouseUpCallback = watch[1].mouseUp;
-            mouseUpCallback && mouseUpCallback();
-        });
-        mouseDownTargets.length = 0;
+    const updateCoords = (e: PointerEvent) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / Math.max(1, rect.width);
+        const scaleY = canvas.height / Math.max(1, rect.height);
+        mousePos.x = (e.clientX - rect.left) * scaleX;
+        mousePos.y = (e.clientY - rect.top) * scaleY;
     };
 
-    document.addEventListener('mousemove', mouseMoveListener);
-    document.addEventListener('mousedown', mouseDownListener);
-    document.addEventListener('mouseup', mouseUpListener);
-
-    const dragControl = (target: MouseDragEntity, callbacks: InputCallbacks) => {
-        mouseOutTargets.push([target, callbacks]);
-    };
-
-    const update = () => {
+    const syncHoverTargets = (extraPad = 0) => {
         for (let i = mouseOutTargets.length - 1; i >= 0; --i) {
             const watch = mouseOutTargets[i];
             const callbacks = watch[1];
-            if (distV(mousePos, watch[0].pos) <= watch[0].mouseDrag.size) {
+            if (distV(mousePos, watch[0].pos) <= watch[0].mouseDrag.size + extraPad) {
                 callbacks.mouseOver && callbacks.mouseOver();
                 mouseOutTargets.splice(i, 1);
                 mouseOverTargets.push(watch);
@@ -74,30 +50,82 @@ const createInputControl = (canvas: Canvas): InputControl => {
         for (let i = mouseOverTargets.length - 1; i >= 0; --i) {
             const watch = mouseOverTargets[i];
             const callbacks = watch[1];
-
-            mouseDown && callbacks.mouseDownUpdate && callbacks.mouseDownUpdate();
-            if (distV(mousePos, watch[0].pos) > watch[0].mouseDrag.size) {
+            if (distV(mousePos, watch[0].pos) > watch[0].mouseDrag.size + extraPad) {
                 callbacks.mouseOut && callbacks.mouseOut();
                 mouseOverTargets.splice(i, 1);
                 mouseOutTargets.push(watch);
             }
         }
     };
+
+    const pointerMoveListener = (e: PointerEvent) => {
+        updateCoords(e);
+        if (mouseDown) {
+            e.preventDefault();
+        }
+    };
+
+    const pointerDownListener = (e: PointerEvent) => {
+        if (e.target !== canvas) return;
+        RewireSFX.unlock();
+        updateCoords(e);
+        const extraPad = e.pointerType === 'touch' ? 24 : 8;
+        syncHoverTargets(extraPad);
+        mouseDown = true;
+        mouseOverTargets.forEach(watch => {
+            const mouseDownCallback = watch[1].mouseDown;
+            mouseDownCallback && mouseDownCallback();
+            mouseDownTargets.push(watch);
+        });
+        if (mouseDownTargets.length > 0) {
+            RewireSFX.grab();
+        }
+        e.preventDefault();
+    };
+
+    const pointerUpListener = () => {
+        if (mouseDownTargets.length > 0) {
+            RewireSFX.release();
+        }
+        mouseDown = false;
+        mouseDownTargets.forEach(watch => {
+            const mouseUpCallback = watch[1].mouseUp;
+            mouseUpCallback && mouseUpCallback();
+        });
+        mouseDownTargets.length = 0;
+    };
+
+    document.addEventListener('pointermove', pointerMoveListener, {passive: false});
+    document.addEventListener('pointerdown', pointerDownListener, {passive: false});
+    document.addEventListener('pointerup', pointerUpListener);
+    document.addEventListener('pointercancel', pointerUpListener);
+
+    const dragControl = (target: MouseDragEntity, callbacks: InputCallbacks) => {
+        mouseOutTargets.push([target, callbacks]);
+    };
+
+    const update = () => {
+        syncHoverTargets(0);
+        for (let i = mouseOverTargets.length - 1; i >= 0; --i) {
+            const watch = mouseOverTargets[i];
+            const callbacks = watch[1];
+            mouseDown && callbacks.mouseDownUpdate && callbacks.mouseDownUpdate();
+        }
+    };
+
     const shutdown = () => {
-        document.removeEventListener('mousemove', mouseMoveListener);
-        document.removeEventListener('mousedown', mouseDownListener);
-        document.removeEventListener('mouseup', mouseUpListener);
+        document.removeEventListener('pointermove', pointerMoveListener);
+        document.removeEventListener('pointerdown', pointerDownListener);
+        document.removeEventListener('pointerup', pointerUpListener);
+        document.removeEventListener('pointercancel', pointerUpListener);
     };
 
     return {
         update,
         dragControl,
         mousePos,
-        isMouseDown: () => (mouseDown),
+        isMouseDown: () => mouseDown,
         shutdown,
-        targets:mouseOverTargets
+        targets: mouseOverTargets
     };
 };
-
-
-

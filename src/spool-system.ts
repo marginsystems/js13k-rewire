@@ -3,10 +3,12 @@ const calculateTangents = function (attachments: Attachment[]) {
         const a = attachments[i];
         const b = attachments[i + 1];
         const tangents = getTangents(a.entity.pos, a.entity.spool.size, b.entity.pos, b.entity.spool.size);
-        const idx = a.side == Side.left ? b.side == Side.left ? 1 : 3 : b.side == Side.left ? 2 : 0;
+        const idx = a.side == Side.left ? (b.side == Side.left ? 1 : 3) : (b.side == Side.left ? 2 : 0);
 
-        if (!tangents[idx]) {
-
+        if (!tangents || !tangents[idx]) {
+            a.outPos = a.outPos || {x: a.entity.pos.x, y: a.entity.pos.y};
+            b.inPos = b.inPos || {x: b.entity.pos.x, y: b.entity.pos.y};
+            continue;
         }
         a.outPos = tangents[idx][0];
         b.inPos = tangents[idx][1];
@@ -19,25 +21,26 @@ const getIntersections = (a: Vec2, b: Vec2, spoolEntities: SpoolEntity[], ignore
             (spoolEntity != ignoreA && spoolEntity != ignoreB) &&
             lineCircleIntersect(a, b, spoolEntity.pos, spoolEntity.spool.size)
         )
-        .sort((ca, cb) => dist2(ca.pos, a) > dist2(cb.pos, a) ? 1 : -1); //TODO: need to add the radius
+        .sort((ca, cb) => dist2(ca.pos, a) > dist2(cb.pos, a) ? 1 : -1);
 };
 
 const resolveConnections = function (attachments: Attachment[], spools: SpoolEntity[]) {
     let resolved: boolean;
+    let safety = 0;
     do {
         resolved = true;
+        if (++safety > 32) break;
         for (let i = 0; i < attachments.length - 1; i++) {
             const a = attachments[i];
             const b = attachments[i + 1];
-            const entity = getIntersections(a.outPos!, b.inPos!, spools, a.entity, b.entity)[0];
-            if (entity ) {
+            if (!a.outPos || !b.inPos) continue;
+            const entity = getIntersections(a.outPos, b.inPos, spools, a.entity, b.entity)[0];
+            if (entity) {
                 if (entity.spool.isAttached) {
-                    // node already connected
                     a.overlap = true;
                 } else {
-                    // we have a connection
                     entity.spool.isAttached = true;
-                    const side = sideOfLine(a.outPos!, b.inPos!, entity.pos);
+                    const side = sideOfLine(a.outPos, b.inPos, entity.pos);
                     const attachment: Attachment = {entity: entity, side};
                     attachments.splice(i + 1, 0, attachment);
                     resolved = false;
@@ -51,15 +54,18 @@ const resolveConnections = function (attachments: Attachment[], spools: SpoolEnt
 
 const resolveDisconnections = function (attachments: Attachment[]) {
     let resolved: boolean;
+    let safety = 0;
     do {
         resolved = true;
+        if (++safety > 32) break;
         for (let i = 1; i < attachments.length - 1; i++) {
             const a = attachments[i - 1];
             const b = attachments[i];
             const c = attachments[i + 1];
+            if (!a.outPos || !b.inPos || !b.outPos || !c.inPos) continue;
 
-            const vAB = subV(a.outPos!, b.inPos!);
-            const vBC = subV(b.outPos!, c.inPos!);
+            const vAB = subV(a.outPos, b.inPos);
+            const vBC = subV(b.outPos, c.inPos);
             let angle = Math.atan2(vBC.y, vBC.x) - Math.atan2(vAB.y, vAB.x);
             if (angle < 0) angle += 2 * Math.PI;
             if ((b.side == Side.left && angle > Math.PI * 1.8) ||
@@ -74,12 +80,16 @@ const resolveDisconnections = function (attachments: Attachment[]) {
     } while (!resolved);
 };
 
-const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
+const createSpoolSystem = (
+    onLevelCompleted: () => void,
+    onNodesChanged?: (powered: number, total: number) => void
+): UpdateSystem => {
     const spoolEntities: SpoolEntity[] = [];
     const blockEntities: BlockEntity[] = [];
     const cables: CableEntity[] = [];
     let finishEntity: FinishEntity;
-    let lastPoweredSpools =0;
+    let lastPoweredSpools = 0;
+    let wasOverpowered = false;
     let numSpools = 0;
 
     return {
@@ -88,7 +98,7 @@ const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
                 spoolEntities.push(entity);
                 if (entity.spool.type == NodeType.spool) {
                     numSpools++;
-                    nodeInfo.innerHTML = 0 + ' / ' + numSpools;
+                    nodeInfo.innerHTML = 'NODES 0 / ' + numSpools;
                 }
             }
             if (entity.cable) {
@@ -105,7 +115,6 @@ const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
             cables.forEach(cable => {
                 const attachments = cable.cable.attachments;
 
-                // reset states
                 cable.cable.overpowered = false;
                 attachments.forEach(attachment => {
                     attachment.overlap = false;
@@ -115,12 +124,10 @@ const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
                 });
                 let numPoweredSpools = 0;
 
-
                 calculateTangents(attachments);
                 resolveConnections(attachments, spoolEntities);
                 resolveDisconnections(attachments);
 
-                // set isolated status
                 let isIsolated = false;
                 cable.cable.attachments.forEach(attachment => {
                     const spool = attachment.entity.spool;
@@ -130,45 +137,36 @@ const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
                     attachment.isolated = isIsolated;
                 });
 
-                // check line overlap
                 for (let i = 0; i < attachments.length - 1; i++) {
                     const a1 = attachments[i];
                     const b1 = attachments[i + 1];
-                    if (a1.isolated) {
-                        continue;
-                    }
+                    if (a1.isolated || !a1.outPos || !b1.inPos) continue;
                     for (let j = 0; j < attachments.length - 1; j++) {
                         const a2 = attachments[j];
                         const b2 = attachments[j + 1];
-                        if (a2.isolated) {
-                            continue;
-                        }
-                        if (lineLineIntersect(a1.outPos!, b1.inPos!, a2.outPos!, b2.inPos!)) {
+                        if (a2.isolated || !a2.outPos || !b2.inPos) continue;
+                        if (lineLineIntersect(a1.outPos, b1.inPos, a2.outPos, b2.inPos)) {
                             a1.overlap = a2.overlap = true;
                         }
                     }
                 }
 
-                // check block collision
                 for (let i = 0; i < attachments.length - 1; i++) {
                     const a1 = attachments[i];
                     const b1 = attachments[i + 1];
+                    if (!a1.outPos || !b1.inPos) continue;
                     for (let j = 0; j < blockEntities.length; j++) {
-                        if (lineCircleIntersect(a1.outPos!, b1.inPos!, blockEntities[j].pos, blockEntities[j].block.size)) {
+                        if (lineCircleIntersect(a1.outPos, b1.inPos, blockEntities[j].pos, blockEntities[j].block.size)) {
                             a1.overlap = true;
                             cable.cable.overpowered = true;
                         }
                     }
                 }
-                // check power / overpower
+
                 let hasPower = true;
                 cable.cable.attachments.every(attachment => {
-                    if (!hasPower) {
-                        return false;
-                    }
-                    if (attachment.isolated && !attachment.overlap) {
-                        return true;
-                    }
+                    if (!hasPower) return false;
+                    if (attachment.isolated && !attachment.overlap) return true;
                     if (attachment.entity.spool.powered) {
                         attachment.entity.spool.overpowered = true;
                         cable.cable.overpowered = true;
@@ -178,27 +176,36 @@ const createSpoolSystem = (onLevelCompleted: () => void): UpdateSystem => {
                     attachment.entity.spool.powered = true;
 
                     if (attachment.overlap) {
-
                         hasPower = false;
-                    } else if (attachment.entity.spool.type == NodeType.spool){
-
+                    } else if (attachment.entity.spool.type == NodeType.spool) {
                         numPoweredSpools++;
                     }
                     return true;
                 });
 
-                // check if level is completed
+                const nowOverpowered = !!(cable.cable.overpowered || !hasPower);
+                if (nowOverpowered && !wasOverpowered) {
+                    RewireSFX.shortCircuit();
+                }
+                wasOverpowered = nowOverpowered;
+
                 if (hasPower && finishEntity.finish.connected && !cable.cable.overpowered && numPoweredSpools === numSpools) {
+                    RewireSFX.levelClear();
                     onLevelCompleted();
+                    return;
                 }
 
                 if (numPoweredSpools != lastPoweredSpools) {
-                    nodeInfo.innerHTML = numPoweredSpools + ' / ' + numSpools;
+                    nodeInfo.innerHTML = 'NODES ' + numPoweredSpools + ' / ' + numSpools;
+                    if (numPoweredSpools > lastPoweredSpools) {
+                        RewireSFX.nodeOn(numPoweredSpools, numSpools);
+                    } else {
+                        RewireSFX.nodeOff();
+                    }
+                    onNodesChanged && onNodesChanged(numPoweredSpools, numSpools);
                 }
 
-
                 lastPoweredSpools = numPoweredSpools;
-
             });
         }
     };

@@ -2,69 +2,88 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Re-Wire</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Re-Wire — Arcade Edition</title>
     <style>
-
-        .btn {
-            box-shadow: inset 0px -3px 7px 0px #333333;
-            background: linear-gradient(to bottom, #2e2e2e 5%, #212121 100%);
-            background-color: #2e2e2e;
-            border: 1px solid #adadad;
-            display: inline-block;
-            cursor: pointer;
-            color: #fff;
-            font-family: sans-serif;
-            font-size: 14px;
-            padding: 12px 20px;
-            text-decoration: none;
-            text-shadow: 0 1px 0 #3d3d3d;
-            text-align: center;
-            margin: 6px;
-        }
-
-        .btn:hover {
-            background: linear-gradient(to bottom, #212121 5%, #2e2e2e 100%);
-            background-color: #212121;
-            color: #3e7ff9;
-        }
-
-        .btn:active {
-            position: relative;
-            top: 1px;
-        }
-
         * {
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
             user-select: none;
+            -webkit-user-select: none;
         }
 
-        body {
-            background: #222;
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 45%, #1d2633 0%, #0d1219 78%);
+            touch-action: none;
+        }
+
+        .btn {
+            box-shadow: inset 0 -3px 7px 0 #18202a, 0 4px 12px rgba(0, 0, 0, 0.45);
+            background: linear-gradient(to bottom, #2c3847 0%, #1c242e 100%);
+            border: 1px solid #6b8199;
+            border-radius: 4px;
+            display: inline-block;
+            cursor: pointer;
+            color: #eef5ff;
+            font-family: 'Courier New', Consolas, monospace;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            font-size: 14px;
+            padding: 11px 20px;
+            text-decoration: none;
+            text-shadow: 0 1px 0 #10151c;
+            text-align: center;
+            margin: 5px;
+            transition: border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+        }
+
+        .btn:hover {
+            border-color: #5ca0ff;
+            color: #7bb4ff;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn.primary {
+            border-color: #49d17c;
+            color: #c8ffe0;
+            background: linear-gradient(to bottom, #1f4733 0%, #143022 100%);
+        }
+
+        .btn.primary:hover {
+            border-color: #74f0a2;
+            color: #ffffff;
         }
 
         .blueFont {
-            font-family: sans-serif;
-            /*color: #4785ff;*/
-            /*color: #b4d4ff;*/
-            color: #fff;
-            text-shadow: 0 4px 3px rgba(0, 0, 0, 0.4),
-            0 8px 13px rgba(0, 0, 0, 0.8),
-            0 18px 23px rgba(0, 0, 0, 0.1);
+            font-family: 'Courier New', Consolas, monospace;
+            color: #f0f6ff;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.75);
         }
 
         h1 {
-            font-size: 100px;
+            font-size: 92px;
+            letter-spacing: 0.1em;
         }
         h2 {
             font-size: 20px;
-            font-weight: lighter;
+            font-weight: normal;
+            color: #c6d8ec;
         }
         h3 {
             margin-top: 10px;
-            font-size: 15px;
-            font-weight: lighter;
+            font-size: 14px;
+            font-weight: normal;
+            color: #8ba1b8;
         }
+
         .center {
             position: absolute;
             top: 50%;
@@ -72,19 +91,33 @@
             transform: translate(-50%, -50%);
         }
 
-        #title {
-            top: 40%;
-        }
-
         #game {
-            box-shadow: 11px 10px 34px 0px rgba(0,0,0,0.75);
-
             background: #1c242e;
             width: 1280px;
             height: 720px;
+            overflow: hidden;
+            transform-origin: center center;
+            box-shadow: 0 0 48px rgba(0, 0, 0, 0.8);
+        }
 
-            border: 1px solid grey;
+        #title {
+            top: 34%;
+            text-align: center;
+            width: 100%;
+        }
 
+        .title-sub {
+            margin-top: 4px;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 15px;
+            letter-spacing: 0.24em;
+            color: #63e6a8;
+        }
+
+        #description {
+            width: 660px;
+            text-align: center;
+            top: 52%;
         }
 
         #loading {
@@ -92,13 +125,22 @@
         }
 
         #menu {
-            top: 70%;
+            top: 71%;
+            text-align: center;
         }
 
         #menu .btn {
-            margin-top: 20px;
-            width: 200px;
-            display: block
+            margin: 10px auto;
+            width: 240px;
+            display: block;
+        }
+
+        .credits-note {
+            margin-top: 18px;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 12px;
+            color: #7c92a8;
+            letter-spacing: 0.04em;
         }
 
         .hidden {
@@ -107,16 +149,31 @@
 
         #levelDone {
             text-align: center;
-            background-color: rgba(0, 0, 0, 0.5);
-            box-shadow: 0 10px 34px -10px rgba(0,0,0,0.75);
+            background-color: rgba(12, 17, 24, 0.86);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 10px 34px -10px rgba(0, 0, 0, 0.85);
             width: 100%;
-            padding: 80px 0 80px 0;
-            border-top: 1px solid grey;
-            border-bottom: 1px solid grey;
+            padding: 64px 0;
+            border-top: 1px solid #4e6378;
+            border-bottom: 1px solid #4e6378;
+            z-index: 12;
         }
 
-        #levelDone a {
-            margin-top: 20px;
+        #levelDone h1 {
+            font-size: 64px;
+        }
+
+        #nextSub {
+            margin-top: 10px;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 18px;
+            color: #63e6a8;
+            letter-spacing: 0.08em;
+        }
+
+        #levelDone .btn {
+            margin-top: 24px;
+            min-width: 220px;
         }
 
         #content {
@@ -126,66 +183,166 @@
         }
 
         #content canvas {
+            display: block;
+            width: 1280px;
+            height: 720px;
+            touch-action: none;
+        }
 
+        #levelInfo, #scoreInfo, #nodeInfo {
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            position: absolute;
+            top: 14px;
+            padding: 6px 12px;
+            background: rgba(12, 17, 24, 0.68);
+            border: 1px solid rgba(116, 146, 176, 0.35);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        #levelInfo {
+            left: 18px;
+        }
+
+        #scoreInfo {
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffeaa7;
+        }
+
+        #nodeInfo {
+            right: 18px;
+            color: #63e6a8;
         }
 
         #reset {
             position: absolute;
-            left: 20px;
-            bottom: 15px;
+            left: 14px;
+            bottom: 12px;
+            z-index: 8;
         }
-        #levelInfo {
-            font-size: 20px;
+
+        #muteBtn {
             position: absolute;
-            left: 20px;
-            top: 15px;
+            right: 14px;
+            bottom: 12px;
+            z-index: 8;
+            padding: 11px 16px;
         }
-        #nodeInfo {
-            font-size: 20px;
-            position: absolute;
-            right: 20px;
-            top: 15px;
-        }
-        #description {
-            width: 550px;
-            text-align: center;
-            top: 53%;
-        }
+
         .tutorial {
             position: absolute;
-            right: 100px;
-            top: 50px;
-            background-color: rgba(0, 0, 0, 0.3);
-            border: 1px solid #999;
-            box-shadow: 11px 10px 34px 0px rgba(0,0,0,0.75);
+            right: 72px;
+            top: 66px;
+            background-color: rgba(12, 17, 24, 0.72);
+            border: 1px solid #6b8199;
+            border-radius: 4px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Native Industrial Pause / Level Select Overlay */
+        #pauseModal {
+            width: 560px;
+            padding: 28px 32px;
+            background: rgba(15, 21, 29, 0.94);
+            border: 1px solid #5ca0ff;
+            border-radius: 6px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            z-index: 15;
+        }
+
+        #pauseModal h2 {
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 26px;
+            letter-spacing: 0.14em;
+            color: #f0f6ff;
+            margin-bottom: 16px;
+        }
+
+        #levelGrid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+            margin: 14px 0 20px;
+        }
+
+        .lvl-btn {
+            height: 44px;
+            border: 1px solid #6b8199;
+            border-radius: 4px;
+            background: #212c38;
+            color: #eef5ff;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .lvl-btn:hover:not(.locked) {
+            border-color: #63e6a8;
+            color: #63e6a8;
+        }
+
+        .lvl-btn.current {
+            border-color: #63e6a8;
+            background: #1b4230;
+            color: #ffffff;
+        }
+
+        .lvl-btn.locked {
+            opacity: 0.28;
+            cursor: not-allowed;
         }
     </style>
 </head>
 <body>
 <div id='game' class='center'>
     <div id='content'></div>
-    <div id='levelInfo' class='blueFont hidden'>Level 6</div>
-    <!--<div id='tutorial' class='blueFont'>Level 6</div>-->
-    <div id='nodeInfo' class='blueFont hidden'>3 / 10</div>
-    <div id='title' class='center hidden'><h1  class='blueFont'>Re-Wire</h1></div>
-    <div id='description' class='blueFont center hidden'><h2>Bring the System back online by rewiring the power nodes.</h2><h3>The game saves progress automatically, you can come back later and continue from the last played level.</h3> </div>
-    <div id='loading' class='center hidden'></canvas></div>
+    <div id='levelInfo' class='blueFont hidden'>LEVEL 1 / 16</div>
+    <div id='scoreInfo' class='blueFont hidden'>SCORE 00000</div>
+    <div id='nodeInfo' class='blueFont hidden'>NODES 0 / 2</div>
+
+    <div id='title' class='center hidden'>
+        <h1 class='blueFont'>RE-WIRE</h1>
+        <div class='title-sub'>ARCADE EDITION · 16 CIRCUIT PUZZLES</div>
+    </div>
+    <div id='description' class='blueFont center hidden'>
+        <h2>Bring the System back online by wrapping the cable around every power node.</h2>
+        <h3>Drag with mouse or finger · Avoid spinning blades · Press Space or Enter to begin</h3>
+    </div>
+    <div id='loading' class='center hidden'></div>
     <div id='menu' class='center hidden'>
-        <a id='startBtn' class="btn">START NEW GAME</a>
+        <a id='startBtn' class="btn primary">START NEW GAME</a>
         <a id='continueBtn' class="btn">CONTINUE GAME</a>
+        <div class='credits-note'>Original game by Jan Mankopf (MIT) · Open Web Arcade</div>
     </div>
+
     <div id='levelDone' class='center hidden'>
-        <div><h1 id='nextMsg' class='blueFont'>Level completed!</h1></div>
-        <a id='nextBtn' class="btn">NEXT LEVEL</a>
+        <div><h1 id='nextMsg' class='blueFont'>LEVEL COMPLETE!</h1></div>
+        <div id='nextSub'></div>
+        <a id='nextBtn' class="btn primary">NEXT LEVEL</a>
     </div>
+
+    <div id='pauseModal' class='center hidden'>
+        <h2>PAUSED · LEVEL SELECT</h2>
+        <div id='levelGrid'></div>
+        <a id='resumeBtn' class='btn primary'>RESUME (ESC)</a>
+    </div>
+
     <div id='reset' class='hidden'>
-        <a id='resetBtn' class='btn'>RESET</a>
+        <a id='resetBtn' class='btn'>RESET (R)</a>
+        <a id='levelsBtn' class='btn'>LEVELS (ESC)</a>
         <a id='backBtn' class='btn hidden'>BACK</a>
         <a id='skipBtn' class='btn hidden'>NEXT</a>
     </div>
+    <a id='muteBtn' class='btn hidden'>SFX: ON</a>
 </div>
 <script src='app.js'></script>
-
 </body>
 </html>
-

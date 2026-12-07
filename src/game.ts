@@ -1,13 +1,17 @@
 const createGame = () => {
-
     const background = createGameBackground();
 
-    const createLevel = (levelData: LevelData, resources: Resources, onLevelFinish: () => void) => {
-
+    const createLevel = (
+        levelData: LevelData,
+        resources: Resources,
+        onLevelFinish: () => void,
+        onNodesChanged?: (powered: number, total: number) => void
+    ) => {
         const [canvas, context] = createCanvas(1280, 720);
         const space = createSpace();
 
         let cancelFrameLoop: () => void;
+        let isPaused = false;
         const inputControl = createInputControl(canvas);
         const spoolRenderSystem = createSpoolRenderSystem(resources);
         const cableRenderSystem = createCableRenderSystem();
@@ -21,20 +25,13 @@ const createGame = () => {
         const spoolSystem = createSpoolSystem(() => {
             shutdown();
             onLevelFinish();
-        });
+        }, onNodesChanged);
         const mouseDragSystem = createMouseDragSystem(inputControl);
-
-
-        // uncomment this lines and the line at the bottom to enable editor mode
-        // const levelEditorSystem = createLevelEditorSystem(space, inputControl);
-        // space.registerSystem(levelEditorSystem);
-
 
         space.registerSystem(spoolRenderSystem);
         space.registerSystem(spoolSystem);
         space.registerSystem(cableRenderSystem);
         space.registerSystem(mouseDragSystem);
-
 
         levelData.spools.forEach((spoolData) => {
             const spoolEntity: SpoolNodeEntity = {
@@ -42,7 +39,6 @@ const createGame = () => {
                 spool: {size: spoolData[2], type: NodeType.spool},
                 render: {type: NodeType.spool},
             };
-
             space.addEntity(spoolEntity);
         });
 
@@ -74,7 +70,7 @@ const createGame = () => {
             pos: {x: levelData.end[0], y: levelData.end[1]},
             spool: {size: 0, type: NodeType.end},
             render: {type: NodeType.end},
-            mouseDrag: {size: 30}
+            mouseDrag: {size: 32}
         };
 
         const cable: CableEntity = {
@@ -87,21 +83,19 @@ const createGame = () => {
             pos: {x: levelData.finish[0], y: levelData.finish[1]}
         };
 
-        //TODO: render layers
         space.addEntity(start);
         space.addEntity(finish);
         space.addEntity(end);
         space.addEntity(cable);
 
         const update = (time: number) => {
+            if (isPaused) return;
             mouseDragSystem.update(time);
             spoolSystem.update(time);
-            // levelEditorSystem.update(time);
         };
 
         const render = (time: number) => {
-            context.drawImage(background, 0,0);
-
+            context.drawImage(background, 0, 0);
             cableRenderSystem.render(context, time);
             spoolRenderSystem.render(context, time);
         };
@@ -110,9 +104,11 @@ const createGame = () => {
             update(time);
             render(time);
         });
+
         return {
             canvas,
-            shutdown
+            shutdown,
+            setPaused: (p: boolean) => { isPaused = p; }
         };
     };
 
@@ -120,6 +116,3 @@ const createGame = () => {
         createLevel
     };
 };
-
-
-
