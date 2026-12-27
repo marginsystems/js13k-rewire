@@ -26,6 +26,12 @@ const resumeBtn = elementById('resumeBtn') as HTMLElement;
 const skipBtn = elementById('skipBtn') as HTMLElement;
 const backBtn = elementById('backBtn') as HTMLElement;
 
+// The phone layout hangs on one media query, on its style tag in index.html. A computer never matches it.
+const phoneQuery = window.matchMedia((elementById('phoneCss') as HTMLStyleElement).media);
+const onPhone = () => phoneQuery.matches;
+// Held upright, the board stands on its short side: the cable starts at the bottom, the socket is at the top
+const boardTurned = () => onPhone() && window.innerHeight > window.innerWidth;
+
 const saveLevel = (level: number) => {
     try {
         localStorage.setItem('level', '' + level);

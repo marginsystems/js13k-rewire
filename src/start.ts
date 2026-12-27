@@ -10,12 +10,26 @@
 const fitViewport = () => {
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 720;
+    if (onPhone()) {
+        const turned = boardTurned();
+        // Room for the texts above and the buttons below. Upright, the ends of the board reach into it
+        const top = turned ? 44 : 24;
+        const bottom = turned ? 14 : 56;
+        const free = vh - top - bottom;
+        const boardScale = turned ? Math.min(vw / 720, free / 1280) : Math.min(vw / 1280, free / 720);
+        gameElement.style.transform = '';
+        gameElement.style.setProperty('--board-scale', boardScale.toFixed(4));
+        gameElement.style.setProperty('--board-turn', turned ? '-90deg' : '0deg');
+        gameElement.style.setProperty('--board-y', `${(top + free / 2).toFixed(1)}px`);
+        return;
+    }
     const scale = Math.min(vw / 1280, vh / 720);
     gameElement.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
 };
 fitViewport();
 window.addEventListener('resize', fitViewport);
 window.addEventListener('orientationchange', fitViewport);
+phoneQuery.addEventListener && phoneQuery.addEventListener('change', fitViewport);
 
 // Arcade score tracker & OWA leaderboard reporting (never auto-posts restored saves)
 const RewireScore = (() => {
@@ -170,7 +184,7 @@ const startGame = (parent: HTMLElement, resources: Resources, startLevel: number
                     maxUnlocked = Math.max(maxUnlocked, currentLevel);
                     saveLevel(maxUnlocked);
                     nextMsg.innerHTML = `LEVEL ${currentLevel} COMPLETE!`;
-                    if (nextSub) nextSub.innerHTML = `+${earned} PTS · TOTAL ${RewireScore.total()} · SPACE OR CLICK`;
+                    if (nextSub) nextSub.innerHTML = `+${earned} PTS · TOTAL ${RewireScore.total()}${onPhone() ? '' : ' · SPACE OR CLICK'}`;
                     nextBtn.innerHTML = 'NEXT LEVEL';
 
                     const goNext = () => {
