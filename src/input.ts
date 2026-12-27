@@ -86,9 +86,10 @@ const createInputControl = (canvas: Canvas): InputControl => {
         updateCoords(e);
         let extraPad = e.pointerType === 'touch' ? 24 : 8;
         if (onPhone()) {
-            // At least 28 px around the plug, however small the board is drawn
+            // A touch counts within 28 px of the middle of the plug, however small the board is drawn.
+            // 32 is the radius of the plug itself, which syncHoverTargets adds
             const rect = canvas.getBoundingClientRect();
-            extraPad = Math.max(extraPad, 28 * canvas.width / Math.max(1, rect.width, rect.height));
+            extraPad = Math.max(extraPad, 28 * canvas.width / Math.max(1, rect.width, rect.height) - 32);
             if (e.pointerType !== 'mouse') touchFrom = {x: e.clientX, y: e.clientY};
         }
         syncHoverTargets(extraPad);
