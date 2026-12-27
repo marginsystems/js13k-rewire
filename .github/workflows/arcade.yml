@@ -1,0 +1,33 @@
+name: Arcade build
+
+# Packs the Open Web Arcade edition. The artifact is the finished zip, with index.html at its root.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build owa/
+        run: |
+          npm install --no-save --no-package-lock esbuild@0.25.12
+          sh build-owa.sh
+      - name: The committed owa folder is this build
+        run: |
+          git add --intent-to-add owa
+          git diff --exit-code --stat -- owa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: re-wire-arcade
+          path: owa
+          if-no-files-found: error

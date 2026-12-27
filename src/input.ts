@@ -29,12 +29,25 @@ const createInputControl = (canvas: Canvas): InputControl => {
     const mouseOutTargets: [MouseDragEntity, InputCallbacks][] = [];
     const mouseDownTargets: [MouseDragEntity, InputCallbacks][] = [];
 
+    // On a phone the plug slides out from under the thumb while it is dragged, so it stays in sight
+    const THUMB = 38;
+    let touchFrom: Vec2 | null = null;
+    let lift = 0;
+
     const updateCoords = (e: PointerEvent) => {
         const rect = canvas.getBoundingClientRect();
+        if (touchFrom) {
+            lift = Math.max(lift, Math.min(THUMB, distV(touchFrom, {x: e.clientX, y: e.clientY})));
+        }
+        if (boardTurned()) {
+            mousePos.x = (rect.bottom - e.clientY + lift) * canvas.width / Math.max(1, rect.height);
+            mousePos.y = (e.clientX - rect.left) * canvas.height / Math.max(1, rect.width);
+            return;
+        }
         const scaleX = canvas.width / Math.max(1, rect.width);
         const scaleY = canvas.height / Math.max(1, rect.height);
         mousePos.x = (e.clientX - rect.left) * scaleX;
-        mousePos.y = (e.clientY - rect.top) * scaleY;
+        mousePos.y = (e.clientY - lift - rect.top) * scaleY;
     };
 
     const syncHoverTargets = (extraPad = 0) => {
@@ -68,8 +81,17 @@ const createInputControl = (canvas: Canvas): InputControl => {
     const pointerDownListener = (e: PointerEvent) => {
         if (e.target !== canvas) return;
         RewireSFX.unlock();
+        touchFrom = null;
+        lift = 0;
         updateCoords(e);
-        const extraPad = e.pointerType === 'touch' ? 24 : 8;
+        let extraPad = e.pointerType === 'touch' ? 24 : 8;
+        if (onPhone()) {
+            // A touch counts within 28 px of the middle of the plug, however small the board is drawn.
+            // 32 is the radius of the plug itself, which syncHoverTargets adds
+            const rect = canvas.getBoundingClientRect();
+            extraPad = Math.max(extraPad, 28 * canvas.width / Math.max(1, rect.width, rect.height) - 32);
+            if (e.pointerType !== 'mouse') touchFrom = {x: e.clientX, y: e.clientY};
+        }
         syncHoverTargets(extraPad);
         mouseDown = true;
         mouseOverTargets.forEach(watch => {
@@ -88,6 +110,8 @@ const createInputControl = (canvas: Canvas): InputControl => {
             RewireSFX.release();
         }
         mouseDown = false;
+        touchFrom = null;
+        lift = 0;
         mouseDownTargets.forEach(watch => {
             const mouseUpCallback = watch[1].mouseUp;
             mouseUpCallback && mouseUpCallback();
