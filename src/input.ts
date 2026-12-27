@@ -88,7 +88,7 @@ const createInputControl = (canvas: Canvas): InputControl => {
         if (onPhone()) {
             // At least 28 px around the plug, however small the board is drawn
             const rect = canvas.getBoundingClientRect();
-            extraPad = Math.max(extraPad, 28 * canvas.width / Math.max(1, rect.width, rect.height) - 32);
+            extraPad = Math.max(extraPad, 28 * canvas.width / Math.max(1, rect.width, rect.height));
             if (e.pointerType !== 'mouse') touchFrom = {x: e.clientX, y: e.clientY};
         }
         syncHoverTargets(extraPad);
