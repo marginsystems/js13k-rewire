@@ -110,6 +110,7 @@ const createInputControl = (canvas: Canvas): InputControl => {
         }
         mouseDown = false;
         touchFrom = null;
+        lift = 0;
         mouseDownTargets.forEach(watch => {
             const mouseUpCallback = watch[1].mouseUp;
             mouseUpCallback && mouseUpCallback();
